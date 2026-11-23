@@ -1529,7 +1529,7 @@ def checkpoint_line(session:Session, course:CourseConfig, content:List[str]) -> 
         run = 'Try'
     else:
         run = 'Take'
-    my_students = course.groups.get(session.login, ())
+    my_students = course.groups.get(session.login, ()) or tuple(course.active_teacher_room)
     content.append(f'''
     <tr>
     <td class="clipped course"><div>{course.course.split('=')[1]}</div></td>
