@@ -2175,17 +2175,17 @@ def create_page(building_name):
             top: 0; right: 0;
             padding-left: calc(var(--menu-width) + var(--menu-padding));
             text-align: right;
-            pointer-events: none;
             font-size: ''', SPY_FONT, '''px;
             line-height: ''', SPY_FONT, '''px;
         }
-        #live_spy > DIV {
+        #live_spy > DIV, .tt_student {
             display: inline-block;
             vertical-align: top;
             white-space: break-spaces;
             overflow: hidden;
             height: 1em;
             background: #FFCE;
+            border: 1px solid #CC0E;
             text-align: left;
             max-width: 35em;
             font-family: monospace, monospace;
@@ -2194,11 +2194,24 @@ def create_page(building_name):
             margin-bottom: 100em;
         }
         #live_spy > DIV > B, .tt_student > B {
-            display: block;
+            font-size: 150%;
+            display: flex;
+            flex-direction: row;
             background: #FF0E;
             position: sticky;
+            white-space: nowrap;
             top: 0px;
-            text-align: right;
+        }
+        #live_spy > DIV > B BUTTON, .tt_student > B BUTTON {
+            font-size: 12px;
+            height: 1.5em;
+            width: 1.5em;
+            padding: 0px;
+        }
+        #live_spy > DIV > B SPAN, .tt_student > B SPAN {
+            font-size: 16px;
+            line-height: 1em;
+            flex-grow: 1;
         }
         #source { margin-top: 7em }
         .icon { font-size: 200% ; display: inline-block; font-family: emoji;
@@ -2429,6 +2442,16 @@ def search_student():
     else:
         alert('Introuvable')
 
+def close_spy(spy):
+    while spy.tagName != 'DIV':
+        spy = spy.parentNode
+    spy.shared_worker.close()
+    spy.remove()
+    for i, infos in enumerate(TIME_TRAVEL_STUDENTS):
+        if infos[1] is spy.shared_worker:
+            TIME_TRAVEL_STUDENTS.splice(i, 1) # pylint: disable=no-member
+            break
+
 def key_event_handler(event):
     """The spy popup receive a keypress"""
     if event.key == 'f' and event.ctrlKey:
@@ -2441,23 +2464,12 @@ def key_event_handler(event):
             col, row = ROOM.positions[hostname]
             ROOM.move_student_to(student, col, row)
             ROOM.force_update_waiting_room = millisecs()
-    if len(event.key) == 1:
-        spy = document.getElementById('SPY-' + event.key.upper())
-        if spy:
-            while spy.tagName != 'DIV':
-                spy = spy.parentNode
-            spy.shared_worker.close()
-            spy.remove()
-            for i, infos in enumerate(TIME_TRAVEL_STUDENTS):
-                if infos[1] is spy.shared_worker:
-                    TIME_TRAVEL_STUDENTS.splice(i, 1) # pylint: disable=no-member
-                    break
     if event.key == 'Escape':
         while document.getElementById('live_spy').firstChild:
             spy = document.getElementById('live_spy').firstChild
             spy.shared_worker.close()
             spy.remove()
-        for _div, shared_worker, _journal, _student, _letter in TIME_TRAVEL_STUDENTS:
+        for _div, shared_worker, _journal, _student in TIME_TRAVEL_STUDENTS:
             shared_worker.close()
         while len(TIME_TRAVEL_STUDENTS):
             TIME_TRAVEL_STUDENTS.pop()
@@ -2766,7 +2778,7 @@ def clean_up_bad_placements():
         lines.append('\n')
     print(''.join(lines))
 
-def display_student_screen(journal, feedback, student, letter):
+def display_student_screen(journal, feedback, student):
     if journal.position > 0:
         before = html(journal.content[:journal.position-1])
         cursor = html(journal.content[journal.position-1])
@@ -2775,11 +2787,10 @@ def display_student_screen(journal, feedback, student, letter):
         cursor = ''
     feedback.login = student.login
     feedback.innerHTML = (
-        '<b>Q' + (journal.question+1)
-        + '<var style="font-weight: normal; color: #888">(«<i id="SPY-'
-        + letter + '" style="color:#000;font-weight:bold">' + letter + '</i>» pour fermer)</var> '
+        '<b><span>Q' + (journal.question+1)
+        + '</span><span>'
         + student.surname + ' ' + student.firstname
-        + '</b><div>'
+        + '</span><button onclick="close_spy(this)">×</button></b><div>'
         + before + '<span style="color:#FFF;background:#000">' + cursor + '</span>'
         + html(journal.content[journal.position:])
         + '</div>')
@@ -2813,7 +2824,7 @@ def time_jump(event=None, secs=None):
             '<span style="' + pos + 'px">use ← → keys '
             + nice_date(secs, True).replace(' ', ' <b>')
             + '</b></span>')
-    for div, _shared_worker, journal, student, letter in TIME_TRAVEL_STUDENTS:
+    for div, _shared_worker, journal, student in TIME_TRAVEL_STUDENTS:
         i_selected = None
         for i, line in enumerate(journal.lines):
             if line.startswith('T') and line > timestamp:
@@ -2824,7 +2835,7 @@ def time_jump(event=None, secs=None):
                 i_selected = i
         if i_selected:
             journal.see_past(i_selected)
-        display_student_screen(journal, div, student, letter)
+        display_student_screen(journal, div, student)
 
 def create_timetravel(login):
     # line_height
@@ -2838,55 +2849,22 @@ def create_timetravel(login):
     div = document.createElement('DIV')
     div.className = 'tt_student'
     student = STUDENT_DICT[login]
-    letter = spy_letter(student)
-    if letter == '':
-        return
     document.getElementById('tt_students').appendChild(div)
     div.shared_worker, journal = create_shared_worker(login, nothing, readonly=True)
     div.shared_worker.load_journal()
-    TIME_TRAVEL_STUDENTS.append([div, div.shared_worker, journal, student, letter])
+    TIME_TRAVEL_STUDENTS.append([div, div.shared_worker, journal, student])
     document.getElementById('timeline').style.display = 'block'
-
-def spy_letter(student):
-    letters = []
-    for spy in document.getElementById('live_spy').childNodes:
-        if spy.login == student.login:
-            if spy_letter.duplicate:
-                spy_letter.duplicate.style.background = ''
-            spy.style.background = '#DFDE'
-            spy_letter.duplicate = spy
-            return ''
-        i = spy.getElementsByTagName('I')
-        if len(i):
-            letters.append(i[0].innerHTML)
-    for spy in document.getElementById('tt_students').childNodes:
-        i = spy.getElementsByTagName('I')
-        if len(i):
-            letters.append(i[0].innerHTML)
-    letter = student.surname[0].upper()
-    if letter not in letters:
-        return letter
-    letter = student.firstname[0].upper()
-    if letter not in letters:
-        return letter
-    for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
-        if letter not in letters:
-            return letter
-    return '1'
 
 def create_realtime_spy(student):
     """
     Choisir login
     """
-    letter = spy_letter(student)
-    if letter == '':
-        return
     feedback = document.createElement('DIV')
     document.getElementById('live_spy').appendChild(feedback)
     def update_real_time(journal):
         if not journal.remote_update:
             return
-        display_student_screen(journal, feedback, student, letter)
+        display_student_screen(journal, feedback, student)
     feedback.shared_worker, _journal = create_shared_worker(student.login, update_real_time, readonly=True)
     feedback.shared_worker.load_journal()
 
