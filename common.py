@@ -1712,31 +1712,26 @@ def create_shared_worker(login='', hook=None, readonly=False):
         elif event.data.startswith('A'):
             ccccc.popup_message('<pre>' + html(event.data[1:]) + '</pre>')
         else:
-            try:
-                ccccc.save_button.setAttribute('state', 'ok')
-            except ReferenceError:
-                pass # ccccc does not exist (checkpoint spy)
             msg_id = event.data.split(' ')[0]
             message = event.data.replace(RegExp('[0-9]* '), '')
-            if message.startswith('O') and not ccccc.really_started:
-                trace("CCCCC: initial journal update received, ask first question")
-                ccccc.really_started = True
-                if JOURNAL.question is None:
-                    ccccc.worker.postMessage(['start', 0, 0])
-                else:
-                    ccccc.worker.postMessage(['start', JOURNAL.question, JOURNAL.questions[JOURNAL.question].round])
-            if journal.lines[msg_id] == message:
-                trace("Local change")
-                return
-            try:
+            if hook is None: # ccccc does not exist (checkpoint spy)
+                ccccc.save_button.setAttribute('state', 'ok')
+                if message.startswith('O') and not ccccc.really_started:
+                    trace("CCCCC: initial journal update received, ask first question")
+                    ccccc.really_started = True
+                    if JOURNAL.question is None:
+                        ccccc.worker.postMessage(['start', 0, 0])
+                    else:
+                        ccccc.worker.postMessage(['start', JOURNAL.question, JOURNAL.questions[JOURNAL.question].round])
+                if journal.lines[msg_id] == message:
+                    trace("Local change")
+                    return
                 if journal.pending_goto:
                     journal.pop() # The local history is in the past
                     journal.clear_pending_goto()
-            except ReferenceError:
-                pass # ccccc does not exist (checkpoint spy)
-            if window.GRADING and ccccc.add_comments == 0 and ccccc.editmode:
-                ccccc.set_editmode(1) # Keep commented version synchronized
-                ccccc.editmode.selectedIndex = 1
+                if window.GRADING and ccccc.add_comments == 0 and ccccc.editmode:
+                    ccccc.set_editmode(1) # Keep commented version synchronized
+                    ccccc.editmode.selectedIndex = 1
             if int(msg_id) != len(journal.lines):
                 if int(msg_id) < len(journal.lines):
                     if journal.lines[int(msg_id)] == message:
