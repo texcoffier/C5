@@ -2669,15 +2669,11 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
 
     def grade(self, event):
         """Set the grade"""
-        if not self.grading_allowed():
-            return
         if 'grade_selected' in event.target.className:
             value = ''
         else:
             value = event.target.textContent
         grade_id = event.target.getAttribute('g')
-        if grade_id is None:
-            return
         self.record_grade(grade_id, value)
 
     def clear_input(self, the_question, the_index):
@@ -3417,6 +3413,10 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
 
     def record_grade(self, grade_id, value):
         """Record one student grade"""
+        if not self.grading_allowed():
+            return
+        if grade_id is None:
+            return
         do_post_data(
             {
                 'grade': grade_id,
