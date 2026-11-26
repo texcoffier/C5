@@ -155,6 +155,7 @@ class Session(Compile): # pylint: disable=too-many-instance-attributes
 
     def run_compiler(self, orig_source):
         """Compile, display errors and return the executable"""
+        print('=== run compiler')
         if self.options['compiler'] == 'coqc':
             lines = orig_source.split('\n')
             updated = []
@@ -197,6 +198,7 @@ class Session(Compile): # pylint: disable=too-many-instance-attributes
             return eval("function _() {}") # pylint: disable=eval-used
     def run_executor(self):
         """Execute the compiled code"""
+        print('=== run executor')
         if self.executable is True:
             self.execution_returns = ''
             return

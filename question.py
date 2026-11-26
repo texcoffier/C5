@@ -46,6 +46,8 @@ class Question:
     def next_question(self):
         """Next question"""
         self.set_question(self.worker.current_question + 1)
+    def record_grade(self, grade_id, grade_value):
+        self.worker(grade_id, grade_value)
     def question(self):
         """Display the question"""
         self.display("No question defined")
@@ -79,30 +81,46 @@ class Question:
         """
         return []
     def mark(self, i, good):
+        trace('RTT: mark i:' + i + ' good:' + good)
         t = '<style>#test-' + i + ":before {"
         if good:
+            grading = self.to_test[self.to_test_index][3]
+            if grading and len(grading) == 2 and self.worker.options['GRADING']:
+                self.worker.record_grade(grading[0], grading[1])
             t += "content:'☑'; color: #080"
         else:
+            grading = self.to_test[self.to_test_index][4]
+            if grading and len(grading) == 2 and self.worker.options['GRADING']:
+                self.worker.record_grade(grading[0], grading[1])
             t += "content:'☒'; color: #F00"
             self.all_tests_are_fine = False
         t += '}</style>'
         self.display(t)
     def next_test(self):
-        if self.to_test[self.to_test_index]:
+        test = self.to_test[self.to_test_index]
+        if test:
             self.to_test_index += 1
-            return self.to_test[self.to_test_index]
+            test = self.to_test[self.to_test_index]
+            if test:
+                return test
+        self.worker.post('grading_done', 'next_test')
+
     def get_test(self):
         if not self.all_tests_are_fine:
             return
         while self.to_test[self.to_test_index] and self.to_test[self.to_test_index][0] == 'MSG':
             self.to_test_index += 1
-        return self.to_test[self.to_test_index]
+        test = self.to_test[self.to_test_index]
+        if not test:
+            self.worker.post('grading_done', 'get_test')
+        return test
     def tester_realtime_init(self):
         """
         Initialize realtime tester.
         For example display the future tests in gray and color then later.
         Use « self.display() » to display
         """
+        trace('RTT: init')
         self.to_test = self.expectations()
         self.to_test_index = 0
         t = ["""
@@ -125,6 +143,7 @@ class Question:
         """The process stopped.
         'data' contains the exit informations.
         """
+        trace('RTT: exit')
         if len(self.to_test) == 0:
             self.worker.run_tester()
             return
@@ -153,6 +172,7 @@ class Question:
         """The process asks an input, this function return the value to provide.
         'nr_inputs' start at 0.
         """
+        trace('RTT: input to_test_index:' + self.to_test_index + ' phase:' + phase + ' nr_inputs:' + nr_inputs)
         test = self.get_test()
         if not test:
             return 'no input defined in «tester»'
@@ -168,7 +188,9 @@ class Question:
             self.mark(self.to_test_index, False)
     def tester_realtime_display(self, phase, nr_input, string):
         """'string' is the data sent by the process"""
+        trace('RTT: display ' + string)
         test = self.get_test()
+        trace('RTT: test ' + test)
         if not test:
             return
         if test[0] == 'OUT':
@@ -177,8 +199,8 @@ class Question:
             if test and test[0] == 'OUT':
                 self.tester_realtime_display(phase, nr_input, string)
             return
-        if test[0] == 'EXIT' and phase != 0:
-            self.mark(self.to_test_index, False)
+        # if test[0] == 'EXIT' and phase != 0:
+        #     self.mark(self.to_test_index, False)
 
     def expected_answer(self):
         """For grader and may be student"""

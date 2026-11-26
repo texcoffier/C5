@@ -247,6 +247,7 @@ class Compile: # pylint: disable=too-many-instance-attributes,too-many-public-me
             self.good(current_question)
         if self.current_question >= len(self.questions):
             self.current_question = len(self.questions) - 1
+        self.post('grading_done', 'run tester')
 
     def good(self, current_question=None):
         """The question has been answered correctly"""
@@ -276,7 +277,12 @@ class Compile: # pylint: disable=too-many-instance-attributes,too-many-public-me
     def read_input(self, hide=False):
         """Ask the webpage some input text, wait the answer."""
         self.nr_input += 1
-        if self.phase:
+        if self.phase or self.options['AUTO_GRADING']:
+            if self.options['AUTO_GRADING'] and self.phase == 0:
+                # The first execution must start the tests
+                # without waiting user input
+                self.quest.tester_realtime_exit(self.phase, 0, ['', ''])
+                self.phase = 1
             return self.quest.tester_realtime_input(self.phase, self.nr_input-1)
         if not self.shared_buffer:
             return "SharedArrayBuffer not allowed by HTTP server"
@@ -400,3 +406,5 @@ class Compile: # pylint: disable=too-many-instance-attributes,too-many-public-me
                           + '" style="' + quest.get_style()
                           + '" ' + link + '>' + str(i+1) + '</div>')
         return ('<div class="questions"><div class="tips">' + ''.join(tips) + '</div>' + ''.join(texts) + '</div>')
+    def record_grade(self, grade_id, value):
+        self.post('record_grade', [grade_id, value])

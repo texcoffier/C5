@@ -317,6 +317,7 @@ class CCCCC: # pylint: disable=too-many-public-methods
         options['GRADING'] = GRADING                       # True if in grading mode
         options['ADMIN'] = ADMIN                           # True if administrator
         options['REAL_COURSE'] = REAL_COURSE
+        options['AUTO_GRADING'] = 'auto_grading' in location.hash
         trace("CCCCC: GUI")
         window.onerror = bind(self.onJSerror, self)
         self.start_time = millisecs()
@@ -351,10 +352,10 @@ class CCCCC: # pylint: disable=too-many-public-methods
             answers[question_index] = [question.source, question.good, question.round]
         self.options['ANSWERS'] = answers # All the questions/answers recorded
 
-        self.worker_url = BASE + '/' + COURSE + "?ticket=" + TICKET + location.hash
+        self.worker_url = BASE + '/' + COURSE + "?ticket=" + TICKET
         if REAL_GRADING:
             self.worker_url += '&login=' + LOGIN
-        self.worker = Worker(self.worker_url)
+        self.worker = Worker(self.worker_url + location.hash)
         self.worker.onmessage = bind(self.onmessage, self)
         self.worker.onmessageerror = bind(self.onerror, self)
         self.worker.onerror = bind(self.onSocketError, self)
@@ -411,6 +412,7 @@ class CCCCC: # pylint: disable=too-many-public-methods
         self.seconds = int(millisecs() / 1000)
         EDITMODE[0] = EDITMODE[1] = '\n'.join(JOURNAL.lines)
         self.update_gui()
+        trace("CCCCC: terminate_init done")
 
     def popup_message(self, txt, cancel='', ok='OK', callback=None, add_input=False, init=None, title=None): # pylint: disable=no-self-use
         """For Alert and Prompt"""
@@ -794,7 +796,7 @@ class CCCCC: # pylint: disable=too-many-public-methods
 
     def scheduler(self): # pylint: disable=too-many-branches,too-many-statements
         """Send a new job if free and update the screen"""
-        if not self.allow_edit or self.compositing:
+        if not self.allow_edit or self.compositing or self.dialog_on_screen:
             return
 
         remote_scroll = False
@@ -2472,14 +2474,23 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
         for tag in self.journal_question.tags[::-1]:
             content.append('<option>' + (html(tag[0] or "Version initiale")) + '</option>')
         self.save_history.style.background = 'initial'
-        if self.journal_question.last_default_raw != self.journal_question.current_default_raw and COURSE[-7:] != '=editor':
+        if (self.journal_question.last_default_raw != '∅' # Not received yet
+                and self.journal_question.last_default_raw != self.journal_question.current_default_raw
+                and COURSE[-7:] != '=editor'
+                ):
+            trace("CCCCC: last_default_raw " + JSON.stringify(self.journal_question.last_default_raw))
+            trace("CCCCC: current_default_raw " + JSON.stringify(self.journal_question.current_default_raw))
+            trace("CCCCC: current default " + JSON.stringify(self.journal_question.get_current_default()))
+            trace("CCCCC: current source " + JSON.stringify(self.source))
             content.append('<option>Version mise à jour</option>')
             if self.journal_question.get_current_default().strip() == self.source.strip():
                 # Update content if it is the initial default content (no user change)
+                trace("CCCCC: define default content")
                 SHARED_WORKER.post('d' + protect_crlf(self.journal_question.last_default_raw))
                 self.set_editor_content(JOURNAL.content)
             else:
-                if not self.alert_displayed:
+                trace("CCCCC: default content change")
+                if not self.alert_displayed and not self.options['AUTO_GRADING']:
                     self.popup_message('Le texte initial du sujet a été modifié')
                     self.alert_displayed = True
             self.save_history.style.background = '#F00'
@@ -2720,6 +2731,12 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
                 else:
                     self.options[key] = value[key]
         elif what == 'current_question':
+            if not self.auto_grading_started and self.options['AUTO_GRADING']:
+                self.auto_grading_started = True
+                if JOURNAL.question != 0:
+                    trace("CCCCC: start auto grading from first question")
+                    self.goto_question(0)
+
             the_question, the_round = value
             if JOURNAL.pending_goto:
                 JOURNAL.pop()
@@ -3047,6 +3064,13 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
                     self.question.onscroll = onscroll
                 setTimeout(spy_onscroll, 100)
                 self.question.scrollTop = self.journal_question.scrollTop or 0
+        elif what == 'grading_done':
+            if self.options['AUTO_GRADING']:
+                next_question = self.current_question + 1
+                if JOURNAL.questions[next_question]:
+                    self.goto_question(next_question)
+                else:
+                    self.record_grade('*auto_grading*', millisecs())
         elif what == 'wait':
             self.executor.innerHTML += value
             self.compiler.innerHTML += value
@@ -3082,6 +3106,8 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
             compiler_worker.onmessageerror = msg
             compiler_worker.onSocketError = msg
             compiler_worker.onmessage = msg
+        elif what == 'record_grade':
+            self.record_grade(value[0], value[1], auto_grading=True)
         for title in document.getElementsByTagName('BLOCTITLE'):
             options = []
             if self.expected_answer[self.current_question]:
@@ -3171,6 +3197,8 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
         """Indicate the new question to the worker"""
         if self.allow_edit:
             if index not in JOURNAL.questions and REAL_GRADING:
+                if self.options['AUTO_GRADING']:
+                    return
                 self.popup_message("L'étudiant n'a pas regardé cette question.\nChoisissez en une autre.")
                 return
             self.unlock_worker()
@@ -3411,17 +3439,24 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
         """Goto C5 home"""
         setTimeout("window.location = window.location.search", 200)
 
-    def record_grade(self, grade_id, value):
+    def record_grade(self, grade_id, value, auto_grading=False):
         """Record one student grade"""
         if not self.grading_allowed():
             return
         if grade_id is None:
             return
+        current_grade = parse_grading(self.grading_history)[grade_id]
+        if current_grade:
+            if str(current_grade[0]) == str(value):
+                return # Unchanged grade
+            if auto_grading and '*' not in current_grade[1]:
+                return # Do not auto grade a manualy modified grade
         do_post_data(
             {
                 'grade': grade_id,
                 'value': value,
                 'student': STUDENT,
+                'auto_grading': auto_grading,
             }, 'record_grade/' + COURSE + '?ticket=' + TICKET)
 
     def grading_allowed(self):

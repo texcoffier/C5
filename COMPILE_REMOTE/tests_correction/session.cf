@@ -1,0 +1,5 @@
+('notation', '{q1 cin 1 :10:-1,0,1,2,3}\r\n{q1 cout 1:11:-1,0,1,2,3}\r\n{q1 cin 2 :12:-1,0,1,2,3}\r\n{q1 cout 2:13:-1,0,1,2,3}\r\n{q1 exit  :14:-1,0,1,2,3}\r\n\r\n{q2 cout 1:15:-1,0,1,2,3}\r\n')
+('key_stats', 'eeeeeeeeeeeeeeee') # 2026-11-29 18:44:53
+('active_teacher_room', 'thierry.excoffier', [0, '', 'Berthollet,67,1,a', 1796108977, 0, 0, 'pundit.univ-lyon1.fr', 0, '', 0, 1, 0, '']) # 2026-12-01 08:09:37
+('active_teacher_room', 'thierry.excoffier', 5, 1)
+('active_teacher_room', 'thierry.excoffier', 5, 2)

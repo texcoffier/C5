@@ -33,6 +33,15 @@ class Session(Compile):
     def pyodide_message(self, event):
         """Analyse a message receive from the Pyodide shared worker"""
         if event.data[0] != self.run_id:
+            if event.data[1] == 'message' and self.options['AUTO_GRADING']:
+                # A new process has been restarted.
+                # Real Time Tester must resend last input
+                self.nr_inputs = 0
+                self.phase = 0
+                if self.quest.to_test[0] and self.quest.to_test[0][0] == 'EXIT':
+                    self.quest.to_test_index = 1
+                else:
+                    self.quest.to_test_index = 0
             return # old compilation result
         data = event.data[1:]
         if data[0] == 'globals':

@@ -141,7 +141,10 @@ class Tests: # pylint: disable=too-many-public-methods
 
         self.driver.set_window_size(1024, 1024)
         for course_name in ('COMPILE_REMOTE/test', 'COMPILE_JS/introduction',
-                'COMPILE_JS/example', 'COMPILE_REMOTE/tests_random'):
+                'COMPILE_JS/example', 'COMPILE_REMOTE/tests_random',
+                'COMPILE_REMOTE/tests_correction',
+                'COMPILE_PYODIDE/tests_correction',
+                ):
             course = utilities.CourseConfig(course_name)
             course.set_parameter('proctors', 'REGTESTS\n') # Marker for 'clean.py'
             if course_name == 'COMPILE_JS/example':
@@ -213,6 +216,7 @@ class Tests: # pylint: disable=too-many-public-methods
                     self.test_comments,
                     self.test_bloc,
                     self.test_random,
+                    self.test_auto_grading,
                     self.test_bad_scroll, # VERY very LONG test
                     # self.test_git, # No more working
                     ):
@@ -316,7 +320,11 @@ class Tests: # pylint: disable=too-many-public-methods
         # because Selenium can manage it properly:
         # It says there is a popup by deny dismissing it (sometime randomly)
         self.driver.execute_script("GRADING = true")
-        self.driver.get(f"{URL}{url}?ticket={self.ticket}")
+        if '#' in url:
+            url, hash = url.split('#')
+            self.driver.get(f"{URL}{url}?ticket={self.ticket}#{hash}")
+        else:
+            self.driver.get(f"{URL}{url}?ticket={self.ticket}")
         self.debug()
     @contextlib.contextmanager
     def change_ip(self):
@@ -626,6 +634,7 @@ class Tests: # pylint: disable=too-many-public-methods
         self.check(question(4), {'innerText': Contains('2'), 'className': Equal('')})
         self.check(question(5), {'innerText': Contains('3'), 'className': Equal('')})
         self.select_all()
+        time.sleep(0.1)
 
         try:
             self.check('.editor').send_keys("print('Je suis un texte super long')") # Good answer
@@ -1935,16 +1944,102 @@ IXXX-answer
         os.system('make COMPILE_REMOTE/XXXX/questions.js')
         with self.admin_rights():
             self.goto('grade/REMOTE=XXXX/john.doe')
+            self.check('#popup_ok').click()
             retry(lambda: len(self.driver.find_elements(BY_SELECTOR, '.select-correction')) != 6)
             self.check('.floating_bloc', {'innerHTML': ~Contains('XXXX-expected') & ~Contains('XXXX-Q')})
             self.check('.save_history', {'style': Contains('rgb(255, 0, 0)')})
-            self.check('#popup_ok').click()
             time.sleep(0.1)
             self.check('.executor .select-correction').click()
             self.check('.executor .select-correction OPTION:nth-child(2)').click()
             self.check('.floating_bloc', {'innerHTML': Contains('XXXX-expected')})
             self.check('.executor .select-correction OPTION:nth-child(3)').click()
             self.check('.floating_bloc', {'innerHTML': Contains('XXXX-Q')})
+
+    def test_auto_grading(self):
+        """Test automatic grading for COMPILE_REMOTE PYODIDE"""
+        self.test_auto_grading_real(compiler='REMOTE', append='cout << "Au revoir";')
+        self.test_auto_grading_real(compiler='PYODIDE', append='print("Au revoir")')
+
+    def test_auto_grading_real(self, compiler, append):
+        """Test automatic grading"""
+        # The first student answers the two questions
+        student1 = self.ticket
+        self.load_page(f'={compiler}=tests_correction')
+        editor = self.check('.editor')
+        self.control(Keys.END, quiet=True)
+        editor.send_keys(Keys.ARROW_LEFT)
+        editor.send_keys('\n' + append + '\n')
+        self.check('.executor INPUT', nbr=1000).click() # Loading pyodide takes time
+        time.sleep(0.2)
+        editor.click()
+        editor.send_keys(Keys.F9)
+        time.sleep(0.2)
+        self.check('.executor INPUT').send_keys('4')
+        self.check('.executor INPUT').send_keys(Keys.ENTER)
+        while True:
+            inputs = self.driver.find_elements(BY_SELECTOR, '.executor INPUT')
+            if len(inputs) == 2:
+                break
+            time.sleep(0.1)
+        inputs[-1].send_keys('5')
+        inputs[-1].send_keys(Keys.ENTER)
+        self.check_dialog('⭐')
+        self.check('.question', {'innerHTML': Contains('42')})
+        self.check_dialog('⭐')
+        self.driver.back()
+
+        # The second student answers partly the first question
+        self.ticket = None
+        self.goto('')
+        self.ticket = self.driver.current_url.split('?ticket=')[1]
+        student2 = self.ticket
+        self.load_page(f'={compiler}=tests_correction')
+        self.check('.executor INPUT', nbr=1000).send_keys('4') # Loading pyodide takes time
+
+        with self.admin_rights():
+            # Manual grading rejected because in Ready state
+            self.goto(f'grade/{compiler}=tests_correction/anonyme_{student1}')
+            self.check('BUTTON[g="12"][v="-1"]').click()
+            self.check_dialog('Notation non autorisé')
+
+            # Automatic grading impossible because in Ready state
+            self.goto(f'grading/{compiler}=tests_correction/anonyme_{student1}/anonyme_{student2}')
+            self.check('TABLE', {'innerHTML': Contains('<td>2<')})
+            self.check("#auto_grading", {'disabled': Equal('true')})
+
+            # Allow grading
+            self.goto(f'adm/session/{compiler}=tests_correction')
+            self.click('#state OPTION[value="Grade"]')
+            self.click('#Access')
+            self.move_cursor('#graders')
+            self.control('a')
+            self.check('#graders').send_keys(f'\nanonyme_{self.ticket}')
+            self.check('#proctors').click()
+
+            # Manual grading
+            self.goto(f'grade/{compiler}=tests_correction/anonyme_{student1}')
+            self.check('BUTTON[g="12"][v="-1"]').click()
+            self.check('BUTTON[g="12"][v="-1"]', {'className': Equal('grade_selected')})
+            # Give the grade to another teacher
+            with open(f'COMPILE_{compiler}/tests_correction/LOGS/anonyme_{student1}/grades.log', 'r', encoding='utf-8') as file:
+                content = file.read()
+            with open(f'COMPILE_{compiler}/tests_correction/LOGS/anonyme_{student1}/grades.log', 'w', encoding='utf-8') as file:
+                file.write(content.replace('*anonyme_', 'ANOTHER'))
+
+            # Automatic grading status (do not grade)
+            self.goto(f'grading/{compiler}=tests_correction/anonyme_{student1}/anonyme_{student2}')
+            self.check('TABLE', {'innerHTML': Contains('<td>2<') & Contains('<td>-1.00</td><td>1<')})
+
+            # Automatic grading for one student
+            self.goto(f'grade/{compiler}=tests_correction/anonyme_{student1}#auto_grading')
+            self.check('#grading_value', {'textContent': Equal('8.00')}, nbr=1000)
+
+            # Automatic grading multiple students
+            self.goto(f'grading/{compiler}=tests_correction/anonyme_{student1}/anonyme_{student2}')
+            self.check('TABLE', {'innerHTML': Contains('<td>2<') & Contains('<td>8.00</td><td>6<')})
+
+            self.check("#auto_grading").click()
+            self.check('TABLE', {'innerHTML': Contains('<td>7.00</td><td><e>5<') & Contains('<td>8.00</td><td>6<') }, nbr=1000)
 
     def test_bad_scroll(self):
         """Search a case with a bad scroll VERY LONG TEST : 10 minutes"""

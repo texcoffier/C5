@@ -337,6 +337,10 @@
         Lors de l'exécution les lignes deviennent progressivement vertes
         quand le test retourne True.
         Si aucun test ne retourne faux, on passe à la question suivante.
+        <p>
+            La description peut être complétée pour faire
+            une <a href="#correction-automatique">correction automatique</a>.
+        </p>
         </li>
         <li> <tt>expected_answer(self)</tt> affiche la correction à l'étudiant.
             La correction ne doit pas directement être indiquée dans
@@ -561,6 +565,48 @@
         vous pouvez aller sur la première ligne vérifiant
         l'expression régulière en utilisant <tt>ccccc.goto_regexp('[Uu]ne +expression +régulière')</tt> 
     </p>
+
+    <h3>Correction automatique.</h3>
+    <p>
+        La correction automatique n'a été testée que pour COMPILE_REMOTE
+        et COMPILE_PYODIDE.
+    </p>
+    <p>
+        La correction automatique se déclenche quand un
+        correcteur corrige le travail d'un étudiant et
+        aussi quand l'administrateur de la session corrige
+        un groupe d'étudiants grace au bouton «Automatique»
+        en haut de la page «Grade» accessible via la page d'accueil.
+    </p>
+    <p>
+        La correction automatique nécessite de connaître
+        les clefs (identificateur) qui sont dans les barèmes de notation.
+    </p>
+    <p>
+        La correction automatique ne modifie pas les valeurs saisies
+        par les enseignants.
+        Les notes saisies automatiquement sont repérables
+        car le nom de l'enseignant est précédé d'une étoile «*».
+    </p>
+    <p>
+        On peut indiquer la correction automatique dans le méthode <tt>tester()</tt>
+    </p>
+    <pre>def tester(self):
+        ...
+        if ...:
+            self.record_grade(grade_id, grade_value)
+        ...</pre>
+    <p>
+        On peut indiquer la correction automatique dans la description
+        des <tt>expectations</tt> :
+    </p>
+    <pre>def expectations(self):
+        ...
+        return [
+            ...
+            ['OUT' , "Bla bla", test, [grade_id_ok, grade_value_ok], [grade_id_bad, grade_id_bad]],
+            ...
+        ]</pre>
 
     <h2>Outils pour définir une question.</h2>
 

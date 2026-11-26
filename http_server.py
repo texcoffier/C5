@@ -350,6 +350,7 @@ async def grading(request:Request) -> Response:
         STUDENTS = {json.dumps(await course.get_students())};
         COURSE = {json.dumps(course.course)};
         TICKET = {json.dumps(session.ticket)};
+        GRADING = {json.dumps(course.state == 'Grade')};
         </script>
         <script src="JS/grading.js?ticket={session.ticket}"></script>
         <title>GRADING {course.course}</title>
@@ -360,18 +361,22 @@ async def record_grade(request:Request) -> Response:
     session, course = await get_teacher_login_and_course(request)
     is_grader = session.is_grader(course)
     if not is_grader:
-        return answer("window.parent.ccccc.record_not_done(\"Vous n'êtes pas autorisé à noter.\")")
+        return answer("ccccc.record_not_done(\"Vous n'êtes pas autorisé à noter.\")")
     post = await request.post()
     login = str(post['student'])
     if not os.path.exists(f'{course.dir_log}/{login}'):
-        return answer("window.parent.ccccc.record_not_done(\"Aucun travail à noter.\")")
+        return answer("ccccc.record_not_done(\"Aucun travail à noter.\")")
     if 'grade' in post:
+        if post.get('auto_grading', 0):
+            teacher_login = '*' + session.login
+        else:
+            teacher_login = session.login
         grades = course.append_grade(
-            login, [int(time.time()), session.login, post['grade'], post['value']])
+            login, [int(time.time()), teacher_login, post['grade'], post['value']])
         course.doing_grading[session.login] = time.time()
     else:
         grades = course.get_grades(login)
-    return answer(f"window.parent.ccccc.update_grading({json.dumps(grades)})")
+    return answer(f"ccccc.update_grading({json.dumps(grades)})")
 
 async def load_student_infos() -> None:
     """Load all student info in order to answer quickly"""
@@ -2869,7 +2874,7 @@ def main():
             print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {request.remote:15} {response.status} "
                 f"{rtime:5.3f} {request.method[0]} "
                 f"{request.query_string.replace('ticket=ST-', '').split('-')[0]:6} "
-                f"{login:20} "
+                f"{login or 'None':20} "
                 f"{path}",
                 flush=True)
 

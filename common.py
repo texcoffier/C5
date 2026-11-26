@@ -1722,7 +1722,10 @@ def create_shared_worker(login='', hook=None, readonly=False):
                     if JOURNAL.question is None:
                         ccccc.worker.postMessage(['start', 0, 0])
                     else:
-                        ccccc.worker.postMessage(['start', JOURNAL.question, JOURNAL.questions[JOURNAL.question].round])
+                        if ccccc.options['AUTO_GRADING'] and JOURNAL.question != 0:
+                            trace("CCCCC: grade from the first question, not the current")
+                        else:
+                            ccccc.worker.postMessage(['start', JOURNAL.question, JOURNAL.questions[JOURNAL.question].round])
                 if journal.lines[msg_id] == message:
                     trace("Local change")
                     return

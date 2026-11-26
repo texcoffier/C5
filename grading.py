@@ -129,7 +129,9 @@ class State:
 
         label = document.createElement('TR')
         self.labels.appendChild(label)
-        label.innerHTML = ''.join(['<TD><button disabled>Corriger</button>',
+        label.innerHTML = ''.join(['<TD><button id="auto_grading"',
+            {'false': ' disabled', 'true': ''}[GRADING],
+            '>Automatique</button>',
             '<TD>Note<TD>#<TD>Com<TD>#<TD>✅<TD>🚨<TD>#<TD>👁<TD>Ⓐ<TD>⌚<TD>⛔<TD>Surveillant<TD>Bâtiment<TD>🖳<TD>🗨'])
         for login in self.students_logins:
             student = self.students[login]
@@ -187,10 +189,62 @@ class State:
             else:
                 label.innerHTML = '<TD><BUTTON>' + login + ' : jamais connecté</BUTTON>'
 
+    def wait_auto_grading_done(self, event):
+        if event.target.readyState != 4:
+            return
+        ts = (event.target.responseText.split('*auto_grading*\\", \\"')[-1] or '').split('\\')[0]
+        if self.auto_grading_timestamp is None:
+            self.auto_grading_timestamp = ts
+        else:
+            if self.auto_grading_timestamp != ts:
+                login = self.students_logins[self.student_to_grade]
+                button = document.getElementById(login)
+                button.style.background = '#8F8'
+                self.student_to_grade += 1
+                self.iframes[''].style.display = 'none'
+                setTimeout(bind(self.start_auto_grading, self), 10)
+                return
+        setTimeout(bind(self.auto_grading_wait, self), 1000)
+
+    def auto_grading_wait(self):
+        if not self.xhr_auto_grading:
+            self.xhr_auto_grading = eval('new XMLHttpRequest()') # pylint: disable=eval-used
+            self.xhr_auto_grading.addEventListener('readystatechange', bind(self.wait_auto_grading_done, self), False)
+            self.xhr_auto_grading.responseType = 'text'
+        self.xhr_auto_grading.open("POST", 'record_grade/' + COURSE + '?ticket=' + TICKET, True)
+        formData = eval('new FormData()') # pylint: disable=eval-used
+        formData.append('student', self.students_logins[self.student_to_grade])
+        self.xhr_auto_grading.send(formData)
+
+    def start_auto_grading(self):
+        login = self.students_logins[self.student_to_grade]
+        self.auto_grading_timestamp = None
+        if not login:
+            return
+        iframe = self.iframes['']
+        if not iframe:
+            self.iframes[''] = iframe = document.createElement('IFRAME')
+            self.editor.appendChild(iframe)
+
+        button = document.getElementById(login)
+        if not button:
+            # Noting to grade, goto next student
+            self.student_to_grade += 1
+            self.start_auto_grading()
+            return
+        self.auto_grading_wait()
+        self.iframes[''].style.display = 'block'
+        iframe.src = BASE + '/grade/' + self.course + '/' + login + '?ticket=' + TICKET + '#auto_grading'
+        button.style.background = '#F88'
+
     def onclick(self, event):
         element = event.target
         if element.id:
             login = element.id
+            if login == "auto_grading":
+                self.student_to_grade = 0
+                self.start_auto_grading()
+                return
             iframe = self.iframes[login]
             if not iframe:
                 self.iframes[login] = iframe = document.createElement('IFRAME')
