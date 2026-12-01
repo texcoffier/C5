@@ -512,6 +512,24 @@
         Ensuite il ne reste qu'à aller dans l'onglet «Try» pour voir la nouvelle version.
     </p>
 
+    <h3>Affichage d'une correction, de page de manuel Unix, de la question.</h3>
+    <p>
+        Dans certains cas l'utilisateur peut remplacer le contenu d'un bloc existant
+        par un autre contenu en utilisant un menu déroulant dans le titre du bloc.
+        Le seul bloc que l'on ne peut pas remplacer est l'éditeur de source.
+    </p>
+    <ul>
+        <li> Pendant la session,
+            si des pages de manuel Unix ont été indiquées dans la configuration,
+            l'étudiant peut les faire apparaître dans le bloc qui lui convient.
+        </li>
+        <li> Après la session, quand on corrige le bloc «Question» n'est plus visible,
+            on peut le faire réapparaître dans n'importe quel bloc.
+        </li>
+        <li> Quand il y a une correction proposée à l'étudiant,
+            il peut aussi la faire apparaitre où il le souhaite.
+        </li>
+    </ul>
 
     <h3>Ajouter des images dans un sujet.</h3>
     <p>
@@ -753,6 +771,8 @@ def default_answer(self):
 <tr><td>version_for_teachers<td>1<td>Display version tree to teachers</tr>
 <tr><td>version_for_students<td>0<td>Display version tree to students</tr>
 <tr><td>display_version_toggle<td>1<td>Display the toggle to hide/display version tree</tr>
+<tr><td>man_pages<td><pre>[
+]</pre><td>Man pages to display as ["rand(3)", "open(2) en", "open(2) fr_FR]</tr>
 <tr><th style="background: #FFF" colspan="3">Popup messages</tr>
 <tr><td>forbiden<td><tt>&quot;Coller du texte copié venant d&#x27;ailleurs n&#x27;est pas autorisé.&quot;</tt><td>Alert</tr>
 <tr><td>stop_confirm<td><tt>&quot;Vous voulez vraiment terminer l&#x27;examen maintenant ?&quot;</tt><td>Alert</tr>
@@ -837,6 +857,7 @@ System calls allowable for g++/gcc:
 <tr><td>proctors<td><tt>&#x27;&#x27;</tt><td>Proctors can only place the students</tr>
 <tr><td>expected_students<td><tt>&#x27;&#x27;</tt><td>The login list of expected students, if not empty only listed students may see the session on their C5 home page.</tr>
 <tr><td>tt<td><tt>&#x27;&#x27;</tt><td>The logins of student with ⅓ more time</tr>
+<tr><td>groups<td><tt>&#x27;&#x27;</tt><td>On each line the student id and teacher id:<br>student1 teacherA<br>student2 teacherA<br>student3 teacherB<br>student4 teacherB</tr>
 </table>
     </div END>
     <p>
