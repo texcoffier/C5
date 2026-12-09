@@ -2871,7 +2871,7 @@ def main():
                 login = session.login
             else:
                 login = ''
-            print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {request.remote:15} {response.status} "
+            print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {request.transport.get_extra_info('peername')[0]:15} {response.status} "
                 f"{rtime:5.3f} {request.method[0]} "
                 f"{request.query_string.replace('ticket=ST-', '').split('-')[0]:6} "
                 f"{login or 'None':20} "
