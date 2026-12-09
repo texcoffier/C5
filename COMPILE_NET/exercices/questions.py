@@ -5,6 +5,8 @@ COURSE_OPTIONS = {
     "checkpoint": 0,
     "title": "Création et configuration de réseaux",
     "sequential": 0,
+    'editor_title': 'Configuration du réseau',
+    'compiler_title': 'Simulation du réseau',
     }
 
 class Q1(Question):
