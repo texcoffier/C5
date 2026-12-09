@@ -309,14 +309,14 @@ class QuestionStats:
         trace("Set current_default_raw", value)
         def replace_hash(txt):
             return replace_regexp(txt, '.', '♯')
-        can_put = replace_regexp(value, '<£(.|(?!£>))*£>', replace_hash)
+        can_put = replace_regexp(value, '<£[^£]*£>', replace_hash)
         def replace_star(txt):
             return replace_regexp(txt, '.', '✽')
-        can_put = replace_regexp(can_put, '<§(.|(?!§>))*§>', replace_star)
+        can_put = replace_regexp(can_put, '<§[^§]*§>', replace_star)
         def replace_space(txt):
             return '  ' + txt[2:-2] + '  '
-        current_default = replace_regexp(value, '<£(.|(?!£>))*£>', replace_space)
-        current_default = replace_regexp(current_default, '<§(.|(?!§>))*§>', replace_space)
+        current_default = replace_regexp(value, '<£[^£]*£>', replace_space)
+        current_default = replace_regexp(current_default, '<§[^§]*§>', replace_space)
         current_default = replace_regexp(current_default, '[♯✽]', ' ')
         self.current_can_put = can_put
         self.current_default_raw = value
