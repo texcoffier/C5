@@ -465,12 +465,12 @@ class Network:
         texts.append('' + analyze.nr_routes + ' routes définies sur les routeurs.')
         texts.append('<p>≤' + analyze.nr_interfaces + ' interfaces utilisées sur les routeurs. ')
         texts.append('≤' + analyze.nr_max_routers_per_switch + ' routeurs par switch.')
-        texts.append('<table style="background: #0004"><tr><th>Pannes :<th>Aucune<th>1 routeur<th>1 switch<th>1 interface</tr>'
-                     + '<tr><th>#échec ping<td>' + analyze.total_ping_fails
+        texts.append('<table style="background: #0004"><tr><th>↓Pings \\ Pannes→<th>Aucune<th>1 routeur<th>1 switch<th>1 interface</tr>'
+                     + '<tr><th>Nbr échecs<td>' + analyze.total_ping_fails
                      + '<td>' + analyze.r_total_ping_fails
                      + '<td>' + analyze.s_total_ping_fails
                      + '<td>' + analyze.l_total_ping_fails
-                     + '<tr><th>Distances pings<td>' + analyze.total_ping_distance
+                     + '<tr><th>Nbr sauts<td>' + analyze.total_ping_distance
                      + '<td>' + analyze.r_total_ping_distance
                      + '<td>' + analyze.s_total_ping_distance
                      + '<td>' + analyze.l_total_ping_distance
@@ -482,7 +482,7 @@ class Network:
              + analyze.nr_route_network_netmask_incoherent + analyze.nr_route_to_itself
              + analyze.nr_bad_gateway_ip + analyze.nr_aggregatable
              + analyze.nr_too_big_destination_network)
-        texts.append('Problèmes : <div class="problems">'
+        texts.append('Problèmes (explications au survol) : <div class="problems">'
             + ' <div>' + (1 - analyze.is_connexe) + '<div>Réseau non connexe</div></div>'
             + '+<div>' + analyze.nr_bad_network_number + '<div>Mauvaise adresse réseau</div></div>'
             + '+<div>' + analyze.nr_bad_netmask + '<div>Mauvais netmaks</div></div>'
@@ -494,8 +494,11 @@ class Network:
             + '+<div>' + analyze.nr_bad_gateway_ip + '<div>Passerelle non atteignable</div></div>'
             + '+<div>' + analyze.nr_aggregatable + '<div>Route aggrégeable</div></div>'
             + '+<div>' + analyze.nr_too_big_destination_network + '<div>Réseau destination trop grand</div></div>'
-            + '</div> → ' + analyze.nr_problems
-            )
+            + '</div> → ')
+        if analyze.nr_problems:
+            texts.append('<span style="background:#F00; color:#FFF">' + analyze.nr_problems + '</span>')
+        else:
+            texts.append(analyze.nr_problems)
         # PINGS MATRICE
         texts.append('<TABLE><TR><TD><TABLE><TR><TH style="text-align: right">↗')
         for node2 in self.hosts:
