@@ -2073,9 +2073,11 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
                 self.search_input.style.display = 'none'
             self.overlay_hide()
             return
-        if event.target is self.editor and event.key not in (
-                'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageDown', 'PageUp', 'Home', 'End', 'Escape'):
-            trace('CCCCC: move')
+        if event.target is self.editor and event.key not in ['Escape',
+                'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+                'PageDown', 'PageUp', 'Home', 'End',
+                'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'ContextMenu']:
+            trace('CCCCC: not move ' + event.key)
             self.clear_highlight_errors()
         if event.key == 'Escape':
             trace('CCCCC: escape')
