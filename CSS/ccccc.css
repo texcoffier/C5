@@ -376,6 +376,7 @@ BODY>DIV>DIV {
 BODY>DIV>DIV.index {
     padding-left: 0px;
     padding-right: 0px;
+    z-index: 20;
 }
 
 DIV.overlay {
