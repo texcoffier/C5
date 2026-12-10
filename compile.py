@@ -323,6 +323,16 @@ class Compile: # pylint: disable=too-many-instance-attributes,too-many-public-me
     def tester_initial_content(self): # pylint: disable=no-self-use
         """Used by the subclass"""
         return '<H2><BLOCTITLE>' + self.options['tester_title'] + '</BLOCTITLE></H2>'
+    def student_name(self):
+        """Student name to be inserted in block title"""
+        return (
+            '<span class="fnsn" ondblclick="ccccc.send_mail()">'
+            + '<tt class="truncate_sn">' + self.options['INFOS']['sn'].upper() + '</tt>'
+            + ' '
+            + '<tt class="truncate_fn">' + self.options['INFOS']['fn'].title() + '</tt>'
+            + '<br>' + self.options['LOGIN']
+            + '</span>'
+        )
     def executor_initial_content(self): # pylint: disable=no-self-use
         """Used by the subclass"""
         if self.options['positions'] and (
@@ -336,7 +346,6 @@ class Compile: # pylint: disable=too-many-instance-attributes,too-many-public-me
                         + self.options['executor_title_button'] + '</label>')
         else:
             more = ''
-        more += '<span class="fnsn" ondblclick="ccccc.send_mail()">'
         if self.options['GRADING']:
             more += (
             '<a style="font-family:emoji;text-decoration:none" href="mailto:'
@@ -350,12 +359,7 @@ class Compile: # pylint: disable=too-many-instance-attributes,too-many-public-me
         # Keep <!-- --> explanation is in ccccc.py
         # about : The first space is replaced by an unsecable space
         return ("<H2><!-- --><BLOCTITLE>" + self.options['executor_title'] + '</BLOCTITLE>'
-            + more
-            + '<tt class="truncate_sn">' + self.options['INFOS']['sn'].upper() + '</tt>'
-            + ' '
-            + '<tt class="truncate_fn">' + self.options['INFOS']['fn'].title() + '</tt>'
-            + '<br>' + self.options['LOGIN']
-            + "</span></H2>")
+            + more + self.student_name() + "</H2>")
     def compiler_initial_content(self): # pylint: disable=no-self-use
         """Used by the subclass"""
         if self.options['automatic_compilation']:
@@ -370,7 +374,7 @@ class Compile: # pylint: disable=too-many-instance-attributes,too-many-public-me
             else:
                 more = ''
         return ('<H2><BLOCTITLE>' + self.options['compiler_title'] + '</BLOCTITLE>'
-                + more + '</H2>')
+                + more + (self.options['positions']['executor'][0] >= 100 and self.student_name() or '') + '</H2>')
     def time_initial_content(self):
         """The message terminate the job. It indicates the worker time"""
         more = ' ' + self.current_question_max
