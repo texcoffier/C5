@@ -738,7 +738,9 @@ class Session(Compile): # pylint: disable=undefined-variable,invalid-name
                         analyze.nr_route_network_netmask_incoherent += 1
                         self.post('error', [line, col, 15])
                         self.post('error', [line+1, col, 15])
-                if route.ip_dot.replace(RegExp('[^0-9.]*'), '') and route.ip_int <= 0:
+                if route.ip_dot != '' and (
+                        route.ip_dot.replace(RegExp('[0-9. ]*'), '') != ''
+                        or route.ip_int < 0):
                     self.post('error', [line, col, 15])
                 if route.netmask_dot and (route.netmask_int <= 0 or route.netmask < 0):
                     self.post('error', [line+1, col, 15])
