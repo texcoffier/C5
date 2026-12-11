@@ -612,7 +612,11 @@
     <pre>def tester(self):
         ...
         if ...:
+            # Ajoute un note au barème spécifique de la question
             self.record_grade(grade_id, grade_value)
+        if ...:
+            # Ajoute un note au barème global de la session
+            self.worker.record_grade(grade_id, grade_value)
         ...</pre>
     <p>
         On peut indiquer la correction automatique dans la description

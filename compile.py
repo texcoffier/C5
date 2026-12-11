@@ -411,4 +411,5 @@ class Compile: # pylint: disable=too-many-instance-attributes,too-many-public-me
                           + '" ' + link + '>' + str(i+1) + '</div>')
         return ('<div class="questions"><div class="tips">' + ''.join(tips) + '</div>' + ''.join(texts) + '</div>')
     def record_grade(self, grade_id, value):
-        self.post('record_grade', [grade_id, value])
+        if self.options['GRADING']:
+            self.post('record_grade', [grade_id, value])

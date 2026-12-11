@@ -47,7 +47,10 @@ class Question:
         """Next question"""
         self.set_question(self.worker.current_question + 1)
     def record_grade(self, grade_id, grade_value):
-        self.worker(grade_id, grade_value)
+        """Record the grading for the question.
+        To record in the global grading, use directly self.worker.record_grade
+        """
+        self.worker.record_grade(str(self.index) + '\t' + str(grade_id), grade_value)
     def question(self):
         """Display the question"""
         self.display("No question defined")
