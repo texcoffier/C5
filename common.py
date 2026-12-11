@@ -6,6 +6,8 @@ Overwrittable by xxx_local.py
 
 # pylint: disable=eval-used
 
+GRADER_ALLOWED_ACTIONS = 'dGbTt'
+
 def bind(fct, _obj):
     """Bind the function to the object: nothing to do in Python
     But Rapyd script do something.
@@ -1760,7 +1762,7 @@ def create_shared_worker(login='', hook=None, readonly=False):
             trace('CCCCC: Not recording ' + message)
             journal.append(message)
             return
-        if GRADING and not (ccccc.add_comments and message[0] in 'GbTt') or ccccc.options['feedback'] or VERSION != '':
+        if GRADING and not (ccccc.add_comments and message[0] in GRADER_ALLOWED_ACTIONS) or ccccc.options['feedback'] or VERSION != '':
             trace('CCCCC: Not recording ' + message)
             if message[0] not in 'LH':
                 journal.append(message)
@@ -1830,8 +1832,9 @@ def create_shared_worker(login='', hook=None, readonly=False):
             ccccc.set_editor_visibility(False) # Must not modify editor content
             ccccc.popup_message("L'étudiant n'a rien enregistré, choisissez une autre question.")
             return # Do not create a question when commenting
-        shared_worker.post('Q' + index)
-        shared_worker.post('d' + protect_crlf(question.last_default_raw))
+        if not window.GRADING:
+            shared_worker.post('Q' + index)
+            shared_worker.post('d' + protect_crlf(question.last_default_raw))
     shared_worker.question = shared_worker_question
     def shared_worker_new_round():
         """New round for the current question"""

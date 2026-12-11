@@ -2697,7 +2697,7 @@ async def live_link(request:Request) -> StreamResponse:
             journals.pop(port, None)
             continue
         if journa and session.login != journa.login and journa.login:
-            if not session.is_grader(journa.course) or message.split(' ', 1)[1][0] not in 'bGTtLH':
+            if not session.is_grader(journa.course) or message.split(' ', 1)[1][0] not in common.GRADER_ALLOWED_ACTIONS:
                 # Grader is not allowed to insert or deletes character
                 # in the student source code.
                 warn(f'grader={session.is_grader(journa.course)} not allowed source modification')
