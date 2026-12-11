@@ -3446,6 +3446,9 @@ Tirez le bas droite pour agrandir."></TEXTAREA>'''
             return
         if grade_id is None:
             return
+        if GRADING and not self.add_comments:
+            # Teacher is tweaking the source code: do not record
+            return
         current_grade = parse_grading(self.grading_history)[grade_id]
         if current_grade:
             if str(current_grade[0]) == str(value):
